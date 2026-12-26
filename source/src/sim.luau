@@ -16,6 +16,7 @@ local function campaign(C, cfg)
     local jobs=(if content then content.contracts else require("./contracts"))(C,cfg,S)
     S.hunts=if content then content.hunts else require("./hunts")
     S.contracts=jobs
+    S.life=(if personnel then personnel.life else require("./life"))(C,if personnel then personnel.venues else require("./venues"))
     S.city=city
     local crew=(if personnel then personnel.crew else require("./crew"))(C,S)
     S.crew=crew
@@ -1726,7 +1727,7 @@ local function campaign(C, cfg)
                     S.cool(w,person)
                     local atTime=person.hurtAt or (S.grievanceAt and S.grievanceAt(person.uid))
                     if not atTime and person.tier and person.motive then atTime=person.metAt end
-                    if atTime and not person.fallen and not S.resting(w,person) and (not job or (person.uid~=job.uid and not person.tier)) and (person.look==model or visiting) and w.t-atTime>=90
+                    if atTime and not person.fallen and not S.resting(w,person) and S.life.around(w,person.uid,k,x,y) and (not job or (person.uid~=job.uid and not person.tier)) and (person.look==model or visiting) and w.t-atTime>=90
                         and (not S.stillHere or not S.stillHere(person.uid))
                         and w.t-(person.metAt or -900)>=(if person.tier then 360 else 600) and (not remembered or
                         person.grudge+(person.tier or 0)>remembered.grudge+(remembered.tier or 0)
@@ -1761,7 +1762,7 @@ local function campaign(C, cfg)
             for k,b in ipairs(w.bases) do
                 local p=b.head
                 S.cool(w,p)
-                if available(k,b) and not S.resting(w,p) and S.rivalCause(p,true) and not (S.stillHere and S.stillHere(p.uid))
+                if available(k,b) and not S.resting(w,p) and S.life.around(w,p.uid,k,x,y) and S.rivalCause(p,true) and not (S.stillHere and S.stillHere(p.uid))
                     and w.t-(p.metAt or -600)>=360 and (not reprisal or p.grudge>w.bases[reprisal].head.grudge) then
                     reprisal=k
                 end
@@ -1816,7 +1817,7 @@ local function campaign(C, cfg)
                 kind="Skirmish"
                 party=math.max(4,party)
             elseif pick(w,100)<=cfg.patrolChance then kind="Patrol"
-            elseif not travel and person.grudge>0 and roll==4 and not (S.peaceful and S.peaceful(person.uid)) then kind="Reprisal"
+            elseif not travel and person.grudge>0 and roll==4 and S.life.around(w,person.uid,i,x,y) and not (S.peaceful and S.peaceful(person.uid)) then kind="Reprisal"
             else
                 local passing=if w.tension>=cfg.travelThreshold then cfg.passingWeight else 0
                 local v=pick(w,math.max(1,cfg.idleWeight+passing+cfg.aheadWeight))
